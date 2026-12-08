@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+orders.json
+orders.db
+orders.db-journal
+orders.db-shm
+orders.db-wal
+.env
+.env.*
