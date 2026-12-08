@@ -82,6 +82,11 @@ suite on Python 3.10 and 3.12.
 | `order_cli.py` | Shared validation and display helpers |
 | `tests/` | Automated tests |
 
+
+## Relational database version
+
+A more advanced SQLite implementation is available in [`relational/`](relational/README.md). It models customers, products, orders and order items with foreign keys, inventory checks, transactions and sales reporting. The original JSON and single-table SQLite CLIs remain available above.
+
 ## Author
 
 Mohamed Dawood
