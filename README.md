@@ -1,94 +1,100 @@
 # Customer Order Manager
 
-A Python command-line application for recording customer orders and tracking
-sales in Egyptian pounds (EGP). The project implements the same order workflow
-with two storage approaches so you can compare how they read, write, and search
-the data.
+A Python order and inventory management project built around a relational SQLite database. It manages customers, products, multi-item orders, stock levels, and sales reports while keeping order and inventory changes consistent through database transactions.
 
-## Run locally
+The project evolved from JSON file storage to a single-table SQLite application and finally to a four-table relational system.
 
-Use Python 3.10 or newer. The project uses only the Python standard library.
+## Relational Order Manager (V3)
 
-From the repository root, choose a version:
+The most advanced implementation in this repository.
 
-```sh
-python3 customer_order_manager_json.py
-python3 customer_order_manager.py
+**[Source code](relational/order_manager_more_tables.py) · [Detailed documentation](relational/README.md) · [Automated tests](relational/test_order_manager.py)**
+
+### Key features
+
+- Customer and product management.
+- Orders containing multiple products, with a separate record for each order item.
+- Inventory tracking and stock availability checks before placing or updating orders.
+- Order item updates and cancellation with automatic stock restoration.
+- Customer-based order search, total sales calculations, and product-level sales reporting.
+
+### Database architecture
+
+```mermaid
+erDiagram
+    customers ||--o{ orders : places
+    orders ||--o{ order_items : contains
+    products ||--o{ order_items : references
 ```
 
-The original spelling `customer_order_manger_json.py` also works. Each CLI
-creates its data file in the current working directory. Existing `orders.json`
-and `orders.db` files can be used in place.
-
-| Capability | JSON | SQLite |
-| --- | --- | --- |
-| Add, list, search, cancel, and total orders | Yes | Yes |
-| Update quantity and price for an existing order | | Yes |
-| Data file | `orders.json` | `orders.db` |
-| Storage behavior | Reads the orders into memory and replaces the whole file on a write | Uses parameterized queries and transactions for individual rows |
-
-### Sample session
-
-In either version, choose **Add a new order** and enter the following values:
-
-```text
-Customer name: Sample Customer
-Product name: Notebook
-Quantity: 2
-Unit price: 3.50
-Order added successfully. Order ID: 1
-```
-
-On a fresh data file, choose **Calculate total sales** to see
-`Total sales: 7.00 EGP`. Restart the program and choose **View all orders**
-to see the saved order.
-
-## Design and data compatibility
-
-- Both CLIs share input validation and monetary calculations. Each keeps its
-  own menu and storage code. SQLite retains its original schema and JSON
-  retains its original record format.
-- New prices must be positive, finite, and specified to the nearest piastre
-  (up to two decimal places). The maximum unit price is 999,999,999,999.99 EGP.
-  New quantities must fit SQLite's signed 64-bit integer range. Totals use
-  decimal arithmetic and round for display. Existing finite prices with
-  fractions of a piastre are still read at their stored precision.
-- JSON writes use a temporary file in the same directory and replace the data
-  file only after serialization succeeds. The JSON version is intended for
-  one running instance per data file. Simultaneous writers can overwrite one
-  another's changes.
-- SQLite uses its existing case-insensitive matching for ASCII names.
-  JSON uses Python's Unicode case folding.
-- A storage error is reported on standard error and exits with status 1.
-  Malformed JSON is left on disk so it can be repaired.
-
-## Tests
-
-```sh
-python3 -m unittest discover -s tests -v
-```
-
-Tests launch both CLIs against temporary directories and cover persistence,
-legacy data, invalid input, and storage failures. GitHub Actions runs the
-suite on Python 3.10 and 3.12.
-
-## Repository layout
-
-| Path | Purpose |
+| Table | Responsibility |
 | --- | --- |
-| `customer_order_manager.py` | SQLite CLI and queries |
-| `customer_order_manager_json.py` | JSON CLI and file storage |
-| `customer_order_manger_json.py` | Compatibility launcher |
-| `order_cli.py` | Shared validation and display helpers |
-| `tests/` | Automated tests |
+| `customers` | Customer records |
+| `products` | Product information, prices, and available stock |
+| `orders` | Order records associated with customers |
+| `order_items` | Products, quantities, and unit prices for each order |
 
+### Engineering concepts
 
-## Relational database version
+- Relational database design and foreign-key relationships.
+- SQL joins and aggregate queries for order details and sales reports.
+- Parameterized SQL queries and database constraints.
+- Transactions and rollback handling for order creation, updates, and cancellation.
+- Historical unit prices stored with order items, independently of current product prices.
+- Automated regression tests using temporary databases.
 
-A more advanced SQLite implementation is available in [`relational/`](relational/README.md). It models customers, products, orders and order items with foreign keys, inventory checks, transactions and sales reporting. The original JSON and single-table SQLite CLIs remain available above.
+### Run the relational version
+
+Python 3.10 or newer is required. No external Python packages are needed.
+
+```bash
+cd relational
+python order_manager_more_tables.py
+```
+
+The application creates its local SQLite database automatically. Add a customer and a product, then create an order through the interactive menu.
+
+## Project evolution
+
+| Version | Implementation | What changed |
+| --- | --- | --- |
+| V1 | [JSON storage](customer_order_manager_json.py) | File persistence, input validation, and basic order operations |
+| V2 | [Single-table SQLite](customer_order_manager.py) | SQL-based CRUD, parameterized queries, and persistent database storage |
+| V3 | [Relational SQLite](relational/) | Four related tables, multi-item orders, inventory management, transactions, and sales analytics |
+
+The earlier versions are preserved to demonstrate the progression from file-based persistence to relational database design.
+
+To run an earlier version from the repository root:
+
+```bash
+python customer_order_manager_json.py
+python customer_order_manager.py
+```
+
+The original JSON launcher `customer_order_manger_json.py` remains available for compatibility. The earlier versions retain their original storage formats and use shared input validation and decimal arithmetic for sales totals.
+
+## Testing
+
+From the repository root, run the relational regression tests:
+
+```bash
+python -m unittest discover -s relational -v
+```
+
+These cover order creation and search, stock-aware updates, insufficient-stock rejection, cancellation and stock restoration, and foreign-key enforcement.
+
+To run the original JSON and SQLite CLI tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs the original CLI suite on Python 3.10 and 3.12. Local data files are excluded from version control.
+
+## Technologies
+
+Python · SQLite · SQL · unittest · GitHub Actions
 
 ## Author
 
-Mohamed Dawood
-
-GitHub: [mo-ebrahim-dawood](https://github.com/mo-ebrahim-dawood)
+Mohamed Dawood — [GitHub](https://github.com/mo-ebrahim-dawood)
